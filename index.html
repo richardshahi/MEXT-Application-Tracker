@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEXT 2027 — Application Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161d;
+    --surface2: #1a1e27;
+    --border: #252932;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --dim: #3a3f4a;
+
+    --blue: #4e9ff5;
+    --blue-dim: rgba(78,159,245,0.12);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --red: #f55a4e;
+    --red-dim: rgba(245,90,78,0.12);
+    --green: #4eca8b;
+    --green-dim: rgba(78,202,139,0.1);
+    --gray-dim: rgba(107,114,128,0.1);
+
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 32px 24px 80px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-left {}
+  .header-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .header-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--text);
+  }
+  .header-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── COUNTDOWN ── */
+  .countdown-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    transition: border-color .3s;
+  }
+  .countdown-block.amber { border-color: var(--amber); background: color-mix(in srgb, var(--surface) 90%, var(--amber) 10%); }
+  .countdown-block.red   { border-color: var(--red);   background: color-mix(in srgb, var(--surface) 90%, var(--red) 10%); }
+
+  .countdown-number {
+    font-family: var(--mono);
+    font-size: 64px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -.04em;
+    transition: color .3s;
+  }
+  .countdown-block.amber .countdown-number { color: var(--amber); }
+  .countdown-block.red   .countdown-number { color: var(--red); }
+  .countdown-number:not(.countdown-block.amber .countdown-number):not(.countdown-block.red .countdown-number) { color: var(--blue); }
+
+  .countdown-right {}
+  .countdown-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .countdown-deadline {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .countdown-deadline span {
+    color: var(--amber);
+  }
+
+  /* ── STAT CARDS ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .stat-val {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -.03em;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── TIMELINE ── */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .timeline {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 32px;
+    overflow-x: auto;
+  }
+  .timeline-track {
+    position: relative;
+    display: flex;
+    gap: 0;
+    min-width: 680px;
+  }
+  .timeline-line {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    right: 18px;
+    height: 1px;
+    background: var(--border);
+    z-index: 0;
+  }
+  .timeline-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+  .timeline-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    border: 2px solid var(--bg);
+    margin-bottom: 10px;
+    transition: background .3s;
+  }
+  .timeline-item.done .timeline-dot { background: var(--green); }
+  .timeline-item.active .timeline-dot { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-dim); }
+  .timeline-item.upcoming .timeline-dot { background: var(--blue); }
+  .timeline-item.future .timeline-dot { background: var(--dim); }
+
+  .tl-date {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 3px;
+    white-space: nowrap;
+  }
+  .tl-name {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: center;
+    white-space: nowrap;
+    line-height: 1.2;
+    max-width: 72px;
+  }
+  .timeline-item.active .tl-name { color: var(--amber); }
+  .timeline-item.upcoming .tl-name { color: var(--blue); }
+
+  /* ── PHASES ── */
+  .phases { display: flex; flex-direction: column; gap: 10px; }
+
+  .phase {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .phase:hover { border-color: var(--dim); }
+  .phase.open { border-color: var(--border); }
+  .phase.status-active  { border-left: 3px solid var(--blue); }
+  .phase.status-urgent  { border-left: 3px solid var(--amber); }
+  .phase.status-done    { border-left: 3px solid var(--green); }
+  .phase.status-pending { border-left: 3px solid var(--dim); }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    min-width: 20px;
+  }
+  .phase-title {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    color: var(--text);
+  }
+  .phase-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .badge-active  { background: var(--blue-dim);  color: var(--blue); }
+  .badge-urgent  { background: var(--amber-dim); color: var(--amber); }
+  .badge-done    { background: var(--green-dim); color: var(--green); }
+  .badge-pending { background: var(--gray-dim);  color: var(--muted); }
+
+  .phase-progress-bar {
+    height: 2px;
+    background: var(--border);
+    margin: 0 20px;
+    border-radius: 2px;
+    overflow: hidden;
+    transition: margin .2s;
+  }
+  .phase-progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .4s ease;
+  }
+  .status-active  .phase-progress-fill { background: var(--blue); }
+  .status-urgent  .phase-progress-fill { background: var(--amber); }
+  .status-done    .phase-progress-fill { background: var(--green); }
+  .status-pending .phase-progress-fill { background: var(--dim); }
+
+  .phase-pct {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    min-width: 32px;
+    text-align: right;
+  }
+
+  .phase-body {
+    display: none;
+    padding: 4px 20px 18px 54px;
+  }
+  .phase.open .phase-body { display: block; }
+
+  .task-group-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin: 14px 0 6px;
+  }
+
+  .task {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--surface2);
+  }
+  .task:last-child { border-bottom: none; }
+
+  .task input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    border: 1.5px solid var(--dim);
+    border-radius: 3px;
+    cursor: pointer;
+    margin-top: 1px;
+    position: relative;
+    transition: all .15s;
+    background: transparent;
+  }
+  .task input[type="checkbox"]:checked {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .task input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 3px; top: 1px;
+    width: 5px; height: 8px;
+    border: 1.5px solid var(--bg);
+    border-top: none; border-left: none;
+    transform: rotate(45deg);
+  }
+  .task-text {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text);
+    transition: color .15s;
+    flex: 1;
+  }
+  .task input:checked ~ .task-text {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--dim);
+  }
+  .task-note {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--amber);
+    margin-top: 2px;
+  }
+
+  .chevron {
+    font-size: 10px;
+    color: var(--muted);
+    transition: transform .2s;
+  }
+  .phase.open .chevron { transform: rotate(180deg); }
+
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: repeat(2,1fr); }
+    .countdown-number { font-size: 48px; }
+    body { padding: 20px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-tag">MEXT Embassy Track · Nepal → Japan</div>
+    <div class="header-title">Application Tracker 2027</div>
+    <div class="header-sub">Richard Shahi · Waseda IMBA · Sep 2027</div>
+  </div>
+</div>
+
+<div class="countdown-block" id="countdownBlock">
+  <div class="countdown-number" id="countdownNum">–</div>
+  <div class="countdown-right">
+    <div class="countdown-label">Days remaining to submission deadline</div>
+    <div class="countdown-deadline">May 31, 2026 · 24:00 NST · <span>education@km.mofa.go.jp</span></div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-val" id="statPct">0%</div>
+    <div class="stat-label">Overall Complete</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val" id="statDone">0</div>
+    <div class="stat-label">Tasks Done</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val" id="statLeft">0</div>
+    <div class="stat-label">Tasks Remaining</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val" id="statDays">–</div>
+    <div class="stat-label">Days to Deadline</div>
+  </div>
+</div>
+
+<div class="section-label" style="margin-bottom:12px">Key Milestones</div>
+<div class="timeline" style="margin-bottom:32px">
+  <div class="timeline-track">
+    <div class="timeline-line"></div>
+    <div class="timeline-item active">
+      <div class="timeline-dot"></div>
+      <div class="tl-date">NOW</div>
+      <div class="tl-name">GMAT Prep</div>
+    </div>
+    <div class="timeline-item upcoming">
+      <div class="timeline-dot"></div>
+      <div class="tl-date">May 31</div>
+      <div class="tl-name">Email Submit</div>
+    </div>
+    <div class="timeline-item future">
+      <div class="timeline-dot"></div>
+      <div class="tl-date">Jun 8</div>
+      <div class="tl-name">Exam No.</div>
+    </div>
+    <div class="timeline-item future">
+      <div class="timeline-dot"></div>
+      <div class="tl-date">Jun 18</div>
+      <div class="tl-name">Written Exam</div>
+    </div>
+    <div class="timeline-item future">
+      <div class="timeline-dot"></div>
+      <div class="tl-date">Jun 30</div>
+      <div class="tl-name">Interview</div>
+    </div>
+    <div class="timeline-item future">
+      <div class="timeline-dot"></div>
+      <div class="tl-date">Sep 1</div>
+      <div class="tl-name">Waseda Contact</div>
+    </div>
+    <div class="timeline-item future">
+      <div class="timeline-dot"></div>
+      <div class="tl-date">Jan–Mar '27</div>
+      <div class="tl-name">Final Result</div>
+    </div>
+    <div class="timeline-item future">
+      <div class="timeline-dot"></div>
+      <div class="tl-date">Apr 1–7 '27</div>
+      <div class="tl-name">Arrive Japan</div>
+    </div>
+  </div>
+</div>
+
+<div class="section-label">Application Phases</div>
+<div class="phases" id="phases"></div>
+
+<script>
+const PHASES = [
+  {
+    id: 'p1', num: '01', title: 'GMAT Preparation', status: 'active',
+    groups: [
+      { label: 'Registration', tasks: [
+        { id: 't1_1', text: 'Register for GMAT Focus Edition on mba.com' },
+        { id: 't1_2', text: 'Book exam date (target: by May 2026)' },
+      ]},
+      { label: 'Study Plan', tasks: [
+        { id: 't1_3', text: 'Take GMAT diagnostic (Official Starter Kit)' },
+        { id: 't1_4', text: 'Build 8-week study schedule with daily targets' },
+        { id: 't1_5', text: 'Complete OG practice sets — Quantitative section' },
+        { id: 't1_6', text: 'Complete OG practice sets — Verbal section' },
+        { id: 't1_7', text: 'Complete OG practice sets — Data Insights section' },
+        { id: 't1_8', text: 'Sit Mock Exam 1 (timed, full test conditions)' },
+        { id: 't1_9', text: 'Sit Mock Exam 2 (timed, full test conditions)' },
+      ]},
+      { label: 'Exam', tasks: [
+        { id: 't1_10', text: 'Sit GMAT Focus Edition (target: 710+)' },
+        { id: 't1_11', text: 'Retake if score under 700', note: 'Waseda IMBA benchmark: 650 min / 700+ competitive' },
+      ]},
+    ]
+  },
+  {
+    id: 'p2', num: '02', title: 'Research Proposal & Study Plan', status: 'active',
+    groups: [
+      { label: 'Research Question', tasks: [
+        { id: 't2_1', text: 'Finalize research question (Japan-Nepal tourism information asymmetry)' },
+        { id: 't2_2', text: 'Confirm Baloglu & McCleary (1999) citation details' },
+        { id: 't2_3', text: 'Confirm Sakai, Brown & Mak (2000) citation details' },
+        { id: 't2_4', text: 'Obtain Morimoto Izumi (2012) physical book' },
+      ]},
+      { label: 'FSRPP Writing', tasks: [
+        { id: 't2_5', text: 'Complete Existing Research / Literature Review section' },
+        { id: 't2_6', text: 'Complete Research Methodology section' },
+        { id: 't2_7', text: 'Write Field of Study and Research Plan on official MEXT 2027 form ③' },
+        { id: 't2_8', text: 'Address evaluator challenge: "Why research in Japan, not Nepal?"' },
+        { id: 't2_9', text: 'Address evaluator challenge: "Is this MBA-appropriate?"' },
+        { id: 't2_10', text: 'Build references list and timeline table attachment' },
+      ]},
+      { label: 'Supervisor Network', tasks: [
+        { id: 't2_11', text: 'Send follow-up to Otani Maki (FSRPP review)' },
+        { id: 't2_12', text: 'Send email to Narato-san (to unlock Fujikura Tatsuro intro)' },
+        { id: 't2_13', text: 'Reply to Ono-sensei (Toyo University)' },
+        { id: 't2_14', text: 'Identify Waseda IMBA supervisor candidate(s)' },
+        { id: 't2_15', text: 'Draft supervisor cold-contact email for Waseda' },
+        { id: 't2_16', text: 'Revise FSRPP based on academic feedback received' },
+      ]},
+    ]
+  },
+  {
+    id: 'p3', num: '03', title: 'Document Preparation (Nepal-Specific)', status: 'urgent',
+    groups: [
+      { label: 'Required for ALL applicants (submit Jun 1)', tasks: [
+        { id: 't3_1', text: '① Application Form — 2027 version, photo 4.5×3.5cm within 6 months', note: 'Photo: upper body, full face, no hat' },
+        { id: 't3_3', text: '③ Field of Study and Research Plan — official 2027 MEXT form' },
+        { id: 't3_4', text: '④ Academic Transcript (APU, all years) — notary attested copy', note: 'Nepal requirement: notary public attestation + plus2 mark-sheets also needed' },
+        { id: 't3_5', text: '⑤ Graduation/Degree Certificate (APU BBA) — notary attested copy' },
+        { id: 't3_6', text: '⑥ Recommendation Letter — from APU president/dean or academic advisor', note: 'Free format; sample available; request by May 10 at latest' },
+        { id: 't3_12', text: '⑫ Citizenship Certificate — notary attested copy', note: 'Nepal-specific requirement — not in standard MEXT list' },
+      ]},
+      { label: 'Conditional (submit if applicable)', tasks: [
+        { id: 't3_8', text: '⑧ Thesis Abstract (if written) — include if you have one' },
+        { id: 't3_9', text: '⑨ Certificate of Language Proficiency — must be issued within 2 years of May 31 2026', note: 'JLPT N1 (Dec 2021) is OUTSIDE the 2-year window — resolve before deadline' },
+        { id: 't3_10', text: '⑩ Recommendation Letter from employer (NEX) — include as currently employed' },
+      ]},
+      { label: 'NOT submitted in initial package', tasks: [
+        { id: 't3_2', text: '② Placement Preference Form — submit ONLY after passing interview', note: 'Do NOT include in May 31 submission' },
+        { id: 't3_7', text: '⑦ Medical Certificate — submit ONLY after passing interview', note: 'Do NOT include in May 31 submission' },
+      ]},
+      { label: 'Language Documentation (resolve urgently)', tasks: [
+        { id: 't3_la', text: 'Send embassy inquiry to education@km.mofa.go.jp (JLPT validity, APU MoI, certified copies)' },
+        { id: 't3_lb', text: 'Option A: Book TOEFL iBT (April/May 2026) to satisfy English proficiency' },
+        { id: 't3_lc', text: 'Option B: Request APU Medium of Instruction (MoI) Certificate for English proficiency' },
+        { id: 't3_ld', text: 'Request official APU transcript — allow 2–4 weeks processing' },
+      ]},
+      { label: 'Recommendation Letters', tasks: [
+        { id: 't3_r1', text: 'Identify all recommendation letter writers by May 10' },
+        { id: 't3_r2', text: 'Brief each writer: purpose, research summary, deadline' },
+        { id: 't3_r3', text: 'Confirm receipt of all recommendation letters by May 25' },
+      ]},
+    ]
+  },
+  {
+    id: 'p4', num: '04', title: 'Email Submission (Urgent)', status: 'urgent',
+    groups: [
+      { label: 'Pre-submission checks', tasks: [
+        { id: 't4_1', text: 'Compile all documents as PDFs (scanned or digital fill)' },
+        { id: 't4_2', text: 'Check total attachment size is under 10MB' },
+        { id: 't4_3', text: 'Verify subject line: [MEXT: research] Shahi_Richard_Middlename' },
+        { id: 't4_4', text: 'Keep originals — you will be asked to show them at interview' },
+      ]},
+      { label: 'Submission', tasks: [
+        { id: 't4_5', text: 'Send email to education@km.mofa.go.jp before May 31, 24:00 NST', note: 'No receipt email will be sent. Only shortlisted applicants notified by Jun 8.' },
+        { id: 't4_6', text: 'Enable email delivery confirmation / read receipt in mail client' },
+        { id: 't4_7', text: 'Screenshot sent email with timestamp as personal record' },
+      ]},
+    ]
+  },
+  {
+    id: 'p5', num: '05', title: 'Written Examination', status: 'pending',
+    groups: [
+      { label: 'Preparation', tasks: [
+        { id: 't5_1', text: 'Confirm exam number received (by June 8)' },
+        { id: 't5_2', text: 'Japanese language written exam preparation (grammar, reading, composition)' },
+        { id: 't5_3', text: 'English written exam preparation (academic essay / reading comprehension)' },
+        { id: 't5_4', text: 'Review past MEXT written exam format and sample questions' },
+      ]},
+      { label: 'Examination Day — June 18, 10:00–12:30', tasks: [
+        { id: 't5_5', text: 'Confirm venue and bring exam number notification' },
+        { id: 't5_6', text: 'Sit written examination (Japanese + English, both required)' },
+      ]},
+    ]
+  },
+  {
+    id: 'p6', num: '06', title: 'Interview Preparation', status: 'pending',
+    groups: [
+      { label: 'Content Preparation', tasks: [
+        { id: 't6_1', text: 'Prepare clear 3-minute statement of purpose (Japanese and English)' },
+        { id: 't6_2', text: 'Research Waseda IMBA program structure, curriculum, faculty' },
+        { id: 't6_3', text: 'Prepare to explain research question in plain terms for non-academic evaluators' },
+        { id: 't6_4', text: 'Prepare answer: "Why Japan and not Nepal for this research?"' },
+        { id: 't6_5', text: 'Prepare answer: "Why an MBA and not an academic research program?"' },
+        { id: 't6_6', text: 'Prepare answers on Japanese language ability and daily communication' },
+        { id: 't6_7', text: 'Treat as cold / merit-based — do not rely on personal embassy connections' },
+      ]},
+      { label: 'Interview Day — June 30', tasks: [
+        { id: 't6_8', text: 'Bring originals of all submitted documents to the interview' },
+        { id: 't6_9', text: 'Attend interview at Embassy of Japan, Kathmandu' },
+      ]},
+    ]
+  },
+  {
+    id: 'p7', num: '07', title: 'Post-Interview Documents', status: 'pending',
+    groups: [
+      { label: 'Only after passing interview', tasks: [
+        { id: 't7_1', text: '② Placement Preference Application Form — complete 2027 version', note: 'List up to 3 universities; can only obtain max 2 provisional acceptance letters' },
+        { id: 't7_2', text: '⑦ Medical Certificate — complete 2027 MEXT form, signed by physician' },
+        { id: 't7_3', text: 'Submit ② and ⑦ to embassy by their specified deadline' },
+      ]},
+    ]
+  },
+  {
+    id: 'p8', num: '08', title: 'Provisional Acceptance — Waseda', status: 'pending',
+    groups: [
+      { label: 'Contact Rules (MEXT)', tasks: [
+        { id: 't8_0', text: 'Contact max 2 universities simultaneously — do not exceed', note: 'If rejected by one, you may then contact another' },
+        { id: 't8_00', text: 'All university contact must end by September 1, 2026 (Japan time)' },
+      ]},
+      { label: 'Waseda Application', tasks: [
+        { id: 't8_1', text: 'Contact Waseda International Student Affairs Division (not individual professors)' },
+        { id: 't8_2', text: 'Submit stamped copies of embassy documents + First Screening Pass Certificate' },
+        { id: 't8_3', text: 'Confirm provisional acceptance letter is in MEXT-specified format' },
+        { id: 't8_4', text: 'Confirm arrival period specified in letter matches April 2027 term' },
+      ]},
+      { label: 'Parallel: Waseda Direct Application Track', tasks: [
+        { id: 't8_5', text: 'Book GMAT by September 2026 (required for Waseda direct Round 1: Oct–Nov 2026)' },
+        { id: 't8_6', text: 'Prepare Waseda IMBA direct application materials in parallel' },
+      ]},
+    ]
+  },
+  {
+    id: 'p9', num: '09', title: 'Second Screening & Pre-Departure', status: 'pending',
+    groups: [
+      { label: 'Second Screening (MEXT, from Nov 2026)', tasks: [
+        { id: 't9_1', text: 'Await MEXT second screening result (Jan–Mar 2027)' },
+        { id: 't9_2', text: 'Note: national university placement takes priority over private universities', note: 'Waseda is private — placement not guaranteed even with acceptance' },
+        { id: 't9_3', text: 'Decide whether to accept or decline placement offer if university is not preferred' },
+      ]},
+      { label: 'Student Visa & Travel', tasks: [
+        { id: 't9_4', text: 'Obtain "Student" visa from Japanese Embassy Kathmandu' },
+        { id: 't9_5', text: 'Book flight — arrive Japan April 1–7, 2027' },
+        { id: 't9_6', text: 'Prepare ~USD 2,000 cash for immediate living expenses' },
+      ]},
+      { label: 'Japan Admin (on arrival)', tasks: [
+        { id: 't9_7', text: 'Open JP Bank (Japan Post Bank) account — scholarship paid here only' },
+        { id: 't9_8', text: 'Enroll in National Health Insurance (Kokumin Kenko Hoken)' },
+        { id: 't9_9', text: 'Apply for My Number Card (Individual Number Card)' },
+        { id: 't9_10', text: 'Confirm housing (university residence hall or private apartment)' },
+      ]},
+    ]
+  },
+];
+
+// ── Countdown ──
+function getDeadlineMs() {
+  // May 31 2026 24:00 NST = June 1 2026 00:00 NPT = UTC+5:45
+  // 2026-06-01T00:00:00+05:45 = 2026-05-31T18:15:00Z
+  return Date.UTC(2026, 4, 31, 18, 15, 0); // months are 0-indexed
+}
+function updateCountdown() {
+  const now = Date.now();
+  const dl = getDeadlineMs();
+  const diff = dl - now;
+  const days = Math.ceil(diff / 86400000);
+  const el = document.getElementById('countdownNum');
+  const block = document.getElementById('countdownBlock');
+  el.textContent = days > 0 ? days : '0';
+  document.getElementById('statDays').textContent = days > 0 ? days : '0';
+  block.classList.remove('amber','red');
+  if (days <= 14) block.classList.add('red');
+  else if (days <= 30) block.classList.add('amber');
+}
+
+// ── Storage ──
+function saveState() {
+  const state = {};
+  document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    state[cb.id] = cb.checked;
+  });
+  localStorage.setItem('mext27_state', JSON.stringify(state));
+}
+function loadState() {
+  try { return JSON.parse(localStorage.getItem('mext27_state') || '{}'); } catch { return {}; }
+}
+
+// ── Stats ──
+function updateStats() {
+  const all = document.querySelectorAll('input[type="checkbox"]');
+  const done = document.querySelectorAll('input[type="checkbox"]:checked');
+  const total = all.length;
+  const doneN = done.length;
+  const pct = total > 0 ? Math.round(doneN / total * 100) : 0;
+  document.getElementById('statPct').textContent = pct + '%';
+  document.getElementById('statDone').textContent = doneN;
+  document.getElementById('statLeft').textContent = total - doneN;
+
+  // Update phase progress bars
+  PHASES.forEach(phase => {
+    const phaseEl = document.getElementById(phase.id);
+    if (!phaseEl) return;
+    const pAll = phaseEl.querySelectorAll('input[type="checkbox"]');
+    const pDone = phaseEl.querySelectorAll('input[type="checkbox"]:checked');
+    const pp = pAll.length > 0 ? Math.round(pDone.length / pAll.length * 100) : 0;
+    const fill = phaseEl.querySelector('.phase-progress-fill');
+    const pct = phaseEl.querySelector('.phase-pct');
+    if (fill) fill.style.width = pp + '%';
+    if (pct) pct.textContent = pp + '%';
+  });
+}
+
+// ── Render ──
+function renderPhases() {
+  const container = document.getElementById('phases');
+  const state = loadState();
+  container.innerHTML = '';
+
+  PHASES.forEach(phase => {
+    const div = document.createElement('div');
+    div.className = `phase status-${phase.status}`;
+    div.id = phase.id;
+
+    const badgeMap = { active: ['badge-active','IN PROGRESS'], urgent: ['badge-urgent','URGENT'], done: ['badge-done','DONE'], pending: ['badge-pending','PENDING'] };
+    const [badgeClass, badgeText] = badgeMap[phase.status] || ['badge-pending','PENDING'];
+
+    // Count tasks for initial pct
+    const allTasks = phase.groups.flatMap(g => g.tasks);
+    const doneTasks = allTasks.filter(t => state[t.id]);
+    const pct = allTasks.length > 0 ? Math.round(doneTasks.length / allTasks.length * 100) : 0;
+
+    let groupsHTML = '';
+    phase.groups.forEach(group => {
+      groupsHTML += `<div class="task-group-label">${group.label}</div>`;
+      group.tasks.forEach(task => {
+        const checked = state[task.id] ? 'checked' : '';
+        const noteHTML = task.note ? `<div class="task-note">⚑ ${task.note}</div>` : '';
+        groupsHTML += `
+          <div class="task">
+            <input type="checkbox" id="${task.id}" ${checked}>
+            <div>
+              <label class="task-text" for="${task.id}">${task.text}</label>
+              ${noteHTML}
+            </div>
+          </div>`;
+      });
+    });
+
+    div.innerHTML = `
+      <div class="phase-header">
+        <span class="phase-num">${phase.num}</span>
+        <span class="phase-title">${phase.title}</span>
+        <span class="phase-pct">${pct}%</span>
+        <span class="phase-badge ${badgeClass}">${badgeText}</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="phase-progress-bar"><div class="phase-progress-fill" style="width:${pct}%"></div></div>
+      <div class="phase-body">${groupsHTML}</div>
+    `;
+
+    div.querySelector('.phase-header').addEventListener('click', () => {
+      div.classList.toggle('open');
+    });
+    div.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => { saveState(); updateStats(); });
+    });
+
+    container.appendChild(div);
+  });
+
+  updateStats();
+}
+
+renderPhases();
+updateCountdown();
+setInterval(updateCountdown, 60000);
+</script>
+</body>
+</html>
